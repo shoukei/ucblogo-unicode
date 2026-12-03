@@ -72,7 +72,11 @@ char cm_arr[40];
 char so_arr[40];
 char se_arr[40];
 
+#if defined(HAVE_TERMIOS_H)
+struct termios tty_cooked, tty_cbreak;
+#else
 struct termio tty_cooked, tty_cbreak;
+#endif
 
 int interactive, tty_charmode;
 
@@ -105,7 +109,11 @@ void term_init(void) {
     interactive = isatty(0);
 
     if (interactive) {
+#if defined(HAVE_TERMIOS_H)
+	tcgetattr(0,&tty_cooked);
+#else
 	ioctl(0,TCGETA,(char *)(&tty_cooked));
+#endif
 	tty_cbreak = tty_cooked;
 	tty_cbreak.c_cc[VMIN] = '\01';
 	tty_cbreak.c_cc[VTIME] = '\0';
@@ -157,14 +165,22 @@ void term_init(void) {
 
 void charmode_on() {
     if ((readstream == stdin) && interactive && !tty_charmode) {
+#if defined(HAVE_TERMIOS_H)
+	tcsetattr(0,TCSAFLUSH,&tty_cbreak);
+#else
 	ioctl(0,TCSETA,(char *)(&tty_cbreak));
+#endif
 	tty_charmode++;
     }
 }
 
 void charmode_off() {
     if (tty_charmode) {
+#if defined(HAVE_TERMIOS_H)
+	tcsetattr(0,TCSAFLUSH,&tty_cooked);
+#else
 	ioctl(0,TCSETA,(char *)(&tty_cooked));
+#endif
 	tty_charmode = 0;
     }
 }
