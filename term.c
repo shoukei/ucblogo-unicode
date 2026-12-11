@@ -74,7 +74,7 @@ char se_arr[40];
 
 #if defined(HAVE_TERMIOS_H)
 struct termios tty_cooked, tty_cbreak;
-#else
+#elif defined(HAVE_TERMIO_H)
 struct termio tty_cooked, tty_cbreak;
 #endif
 
@@ -110,14 +110,18 @@ void term_init(void) {
 
     if (interactive) {
 #if defined(HAVE_TERMIOS_H)
-	tcgetattr(0,&tty_cooked);
-#else
-	ioctl(0,TCGETA,(char *)(&tty_cooked));
-#endif
+	tcgetattr(0, &tty_cooked);
 	tty_cbreak = tty_cooked;
 	tty_cbreak.c_cc[VMIN] = '\01';
 	tty_cbreak.c_cc[VTIME] = '\0';
 	tty_cbreak.c_lflag &= ~(ECHO|ICANON);
+#elif defined(HAVE_TERMIO_H)
+	ioctl(0,TCGETA,(char *)(&tty_cooked));
+	tty_cbreak = tty_cooked;
+	tty_cbreak.c_cc[VMIN] = '\01';
+	tty_cbreak.c_cc[VTIME] = '\0';
+	tty_cbreak.c_lflag &= ~(ECHO|ICANON);
+#endif
     }
     tty_charmode = 0;
 
@@ -166,8 +170,8 @@ void term_init(void) {
 void charmode_on() {
     if ((readstream == stdin) && interactive && !tty_charmode) {
 #if defined(HAVE_TERMIOS_H)
-	tcsetattr(0,TCSAFLUSH,&tty_cbreak);
-#else
+	tcsetattr(0, TCSANOW, &tty_cbreak);
+#elif defined(HAVE_TERMIO_H)
 	ioctl(0,TCSETA,(char *)(&tty_cbreak));
 #endif
 	tty_charmode++;
@@ -177,8 +181,8 @@ void charmode_on() {
 void charmode_off() {
     if (tty_charmode) {
 #if defined(HAVE_TERMIOS_H)
-	tcsetattr(0,TCSAFLUSH,&tty_cooked);
-#else
+	tcsetattr(0, TCSANOW, &tty_cooked);
+#elif defined(HAVE_TERMIO_H)
 	ioctl(0,TCSETA,(char *)(&tty_cooked));
 #endif
 	tty_charmode = 0;
